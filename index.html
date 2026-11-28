@@ -9,14 +9,14 @@
     <!-- Google Fonts: Crimson Pro / Lora for devotional serif, Plus Jakarta Sans for clean UI -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Serif+Devanagari:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        serif: ['"Crimson Pro"', 'Georgia', 'serif'],
+                        serif: ['"Crimson Pro"', '"Noto Serif Devanagari"', 'Georgia', 'serif'],
                         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
                     },
                     colors: {
@@ -158,14 +158,25 @@
         
         <!-- Prominent Chaupai Verse Card -->
         <section aria-label="Ramcharitmanas Chaupai" class="verse-card w-full rounded-2xl p-4 sm:p-6 relative overflow-hidden">
-            <!-- Subtle decorative corner accents -->
-            <div class="flex items-center justify-center gap-2 mb-2.5">
-                <span class="h-px w-8 bg-gold-500/50"></span>
-                <span class="text-[11px] uppercase tracking-[0.2em] font-semibold text-maroon-700">॥ Chaupai ॥</span>
-                <span class="h-px w-8 bg-gold-500/50"></span>
+            <!-- Header & Script Toggle -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="h-px w-5 sm:w-8 bg-gold-500/50"></span>
+                    <span id="chaupai-title" class="text-[11px] uppercase tracking-[0.2em] font-semibold text-maroon-700">॥ Chaupai ॥</span>
+                </div>
+
+                <!-- Hindi vs Hinglish Segmented Toggle -->
+                <div class="inline-flex items-center rounded-full bg-sandalwood-200/70 border border-gold-500/30 p-0.5" role="group" aria-label="Chaupai Script Toggle">
+                    <button id="script-hindi-btn" type="button" data-script="hindi" aria-pressed="false" class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer text-sandalwood-800 hover:text-maroon-900">
+                        हिन्दी
+                    </button>
+                    <button id="script-hinglish-btn" type="button" data-script="hinglish" aria-pressed="true" class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer bg-maroon-800 text-sandalwood-50 shadow-xs">
+                        Hinglish
+                    </button>
+                </div>
             </div>
 
-            <div class="font-serif text-center text-base sm:text-lg md:text-xl leading-snug sm:leading-relaxed font-semibold text-maroon-900 space-y-1">
+            <div id="chaupai-lines" class="font-serif text-center text-base sm:text-lg md:text-xl leading-snug sm:leading-relaxed font-semibold text-maroon-900 space-y-1">
                 <p>Dasarath putrajanma suni kaana.</p>
                 <p>Maanahu brahmaanand samaana.</p>
                 <p>Jaun prasanna mo par muni raai.</p>
@@ -283,12 +294,40 @@
             const TOTAL_BEADS = 108;
             const STORAGE_KEY = 'ramcharitmanas_japa_mala_v1';
 
+            const VERSE_CONTENT = {
+                hindi: {
+                    title: '॥ चौपाई ॥',
+                    lang: 'hi',
+                    lines: [
+                        'दसरथ पुत्रजन्म सुनि काना।',
+                        'मानहु ब्रह्मानंद समाना||',
+                        'जौं प्रसन्न मो पर मुनि राई।',
+                        'पुत्र देइ बल में अधिकाई॥',
+                        'सो तुम्ह जानहु अंतरयामी।',
+                        'पुरवहु मोर मनोरथ स्वामी॥'
+                    ]
+                },
+                hinglish: {
+                    title: '॥ Chaupai ॥',
+                    lang: 'en',
+                    lines: [
+                        'Dasarath putrajanma suni kaana.',
+                        'Maanahu brahmaanand samaana.',
+                        'Jaun prasanna mo par muni raai.',
+                        'Putra dei bal mein adhikaai.',
+                        'So tumh jaanahu antarayaami.',
+                        'Puravahu mor manorath swaami.'
+                    ]
+                }
+            };
+
             // Application State
             let state = {
                 count: 0,
                 completedMalas: 0,
                 soundEnabled: true,
                 tapAnywhere: false,
+                scriptMode: 'hinglish',
                 roundCompletedFlag: false // prevents double-counting malas if already at 108
             };
 
@@ -304,6 +343,12 @@
             const nextMalaBtn = document.getElementById('next-mala-btn');
             const undoBtn = document.getElementById('undo-btn');
             const resetBtn = document.getElementById('reset-btn');
+            const chaupaiTitleEl = document.getElementById('chaupai-title');
+            const chaupaiLinesEl = document.getElementById('chaupai-lines');
+            const scriptToggleButtons = [
+                document.getElementById('script-hindi-btn'),
+                document.getElementById('script-hinglish-btn')
+            ];
             
             // Settings Toggles
             const toggleSoundBtn = document.getElementById('toggle-sound-btn');
@@ -474,6 +519,7 @@
                         state.completedMalas = Math.max(0, Number(parsed.completedMalas) || 0);
                         state.soundEnabled = parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true;
                         state.tapAnywhere = Boolean(parsed.tapAnywhere);
+                        state.scriptMode = VERSE_CONTENT[parsed.scriptMode] ? parsed.scriptMode : 'hinglish';
                         state.roundCompletedFlag = state.count === TOTAL_BEADS;
                     }
                 } catch (e) {
@@ -490,7 +536,8 @@
                         count: state.count,
                         completedMalas: state.completedMalas,
                         soundEnabled: state.soundEnabled,
-                        tapAnywhere: state.tapAnywhere
+                        tapAnywhere: state.tapAnywhere,
+                        scriptMode: state.scriptMode
                     }));
                 } catch (e) {
                     console.warn('Unable to write localStorage:', e);
@@ -498,9 +545,34 @@
             }
 
             /**
+             * Updates the Chaupai verse card for the selected script (Hindi or Hinglish)
+             */
+            function renderVerse() {
+                const verse = VERSE_CONTENT[state.scriptMode] || VERSE_CONTENT.hinglish;
+                chaupaiTitleEl.textContent = verse.title;
+                chaupaiLinesEl.setAttribute('lang', verse.lang);
+                chaupaiLinesEl.replaceChildren(
+                    ...verse.lines.map((line) => {
+                        const p = document.createElement('p');
+                        p.textContent = line;
+                        return p;
+                    })
+                );
+
+                scriptToggleButtons.forEach((btn) => {
+                    const isActive = btn.dataset.script === state.scriptMode;
+                    btn.setAttribute('aria-pressed', String(isActive));
+                    btn.className = isActive
+                        ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer bg-maroon-800 text-sandalwood-50 shadow-xs'
+                        : 'px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer text-sandalwood-800 hover:text-maroon-900';
+                });
+            }
+
+            /**
              * Updates all visual elements to match current state
              */
             function renderUI() {
+                renderVerse();
                 currentCountEl.textContent = state.count;
                 malasCountEl.textContent = state.completedMalas;
 
@@ -716,6 +788,19 @@
                 triggerHaptic(15);
                 saveState();
                 renderUI();
+            });
+
+            // Hindi vs Hinglish Verse Script Toggle
+            scriptToggleButtons.forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const nextScript = btn.dataset.script;
+                    if (!VERSE_CONTENT[nextScript] || state.scriptMode === nextScript) return;
+                    state.scriptMode = nextScript;
+                    triggerHaptic(12);
+                    saveState();
+                    renderUI();
+                });
             });
 
             // Initialize App
