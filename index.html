@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>108 Japa Mala Counter - Ramcharitmanas Chaupai</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Crimson Pro / Lora for devotional serif, Plus Jakarta Sans for clean UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Crimson Pro"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        sandalwood: {
+                            50: '#FDFBF7',
+                            100: '#FAF4E8',
+                            200: '#F3E5CA',
+                            300: '#E7CFA3',
+                            800: '#5C3A21',
+                            900: '#3D2412',
+                        },
+                        saffron: {
+                            500: '#E86F1C',
+                            600: '#D1590E',
+                            700: '#AD4308',
+                        },
+                        maroon: {
+                            700: '#7A1C1C',
+                            800: '#5E1313',
+                            900: '#420B0B',
+                        },
+                        gold: {
+                            400: '#E5B84B',
+                            500: '#D4A024',
+                            600: '#B08014',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom subtle animations and tactile feel */
+        body {
+            background-color: #FDFBF7;
+            background-image: radial-gradient(circle at 50% 0%, #FAF4E8 0%, #FDFBF7 70%);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .verse-card {
+            background: linear-gradient(145deg, #FFFDF9 0%, #F9EFE0 100%);
+            box-shadow: 0 10px 30px -10px rgba(94, 19, 19, 0.08), 0 0 0 1px rgba(212, 160, 36, 0.28);
+        }
+
+        .tap-orb {
+            background: radial-gradient(circle at 35% 30%, #F58A36 0%, #D1590E 65%, #9E3804 100%);
+            box-shadow: 
+                0 16px 32px -8px rgba(209, 89, 14, 0.42),
+                inset 0 2px 6px rgba(255, 255, 255, 0.45),
+                inset 0 -6px 12px rgba(66, 11, 11, 0.35);
+            transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+        }
+
+        .tap-orb:active, .tap-orb.is-pressed {
+            transform: scale(0.94);
+            box-shadow: 
+                0 6px 16px -4px rgba(209, 89, 14, 0.35),
+                inset 0 2px 4px rgba(255, 255, 255, 0.3),
+                inset 0 -3px 8px rgba(66, 11, 11, 0.45);
+        }
+
+        @keyframes rippleExpand {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.65;
+            }
+            100% {
+                transform: scale(1.38);
+                opacity: 0;
+            }
+        }
+
+        .animate-ripple {
+            animation: rippleExpand 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes gentleGlow {
+            0%, 100% { box-shadow: 0 0 25px rgba(212, 160, 36, 0.25); }
+            50% { box-shadow: 0 0 42px rgba(232, 111, 28, 0.45); }
+        }
+
+        .completed-glow {
+            animation: gentleGlow 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-sandalwood-900 font-sans flex flex-col justify-between antialiased selection:bg-saffron-500 selection:text-white">
+
+    <!-- Top Navigation / Controls Bar -->
+    <header class="w-full max-w-2xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <!-- Sacred Diya / Lotus Icon -->
+            <div class="w-9 h-9 rounded-full bg-maroon-800 text-gold-400 flex items-center justify-center shadow-sm border border-gold-500/40">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C10.5 5 9 7.2 9 9.5C9 11.16 10.34 12.5 12 12.5C13.66 12.5 15 11.16 15 9.5C15 7.2 13.5 5 12 2ZM4 14C4 17.87 7.58 21 12 21C16.42 21 20 17.87 20 14H4Z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-base font-bold text-maroon-900 tracking-tight leading-tight">Sri Ramcharitmanas Japa</h1>
+                <p class="text-xs text-sandalwood-800/80">108 Sacred Recitation Tracker</p>
+            </div>
+        </div>
+
+        <!-- Status & Settings Toggles -->
+        <div class="flex items-center gap-2">
+            <!-- Completed Malas Pill -->
+            <div class="flex items-center gap-1.5 bg-sandalwood-100 border border-gold-500/30 px-3 py-1.5 rounded-full shadow-xs" title="Total Completed Malas (Rounds of 108)">
+                <span class="text-xs font-medium text-sandalwood-800">Malas:</span>
+                <span id="malas-count" class="text-sm font-bold text-maroon-800">0</span>
+            </div>
+
+            <!-- Tap-Anywhere Mode Toggle -->
+            <button id="toggle-anywhere-btn" type="button" class="p-2.5 rounded-full bg-sandalwood-100 hover:bg-sandalwood-200 text-sandalwood-800 border border-sandalwood-300/60 transition-colors" title="Toggle Tap Anywhere on Screen" aria-label="Toggle Tap Anywhere">
+                <svg id="icon-anywhere-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                </svg>
+                <svg id="icon-anywhere-on" class="w-4 h-4 hidden text-saffron-600" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.37-.08-.76.04-1.03.31-.43.44-.43 1.14 0 1.58l4.01 4.01c.38.37.89.58 1.42.58h6.79c1 0 1.84-.73 1.98-1.72l.63-4.47c.12-.85-.32-1.69-1.09-2.04z"/>
+                </svg>
+            </button>
+
+            <!-- Sound Mute/Unmute Toggle -->
+            <button id="toggle-sound-btn" type="button" class="p-2.5 rounded-full bg-sandalwood-100 hover:bg-sandalwood-200 text-maroon-800 border border-sandalwood-300/60 transition-colors" title="Toggle Bell Sound" aria-label="Toggle Sound">
+                <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="icon-sound-off" class="w-4 h-4 hidden text-sandalwood-800/50" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main id="tap-surface" class="flex-1 w-full max-w-2xl mx-auto px-4 py-2 flex flex-col items-center justify-between gap-4">
+        
+        <!-- Prominent Chaupai Verse Card -->
+        <section aria-label="Ramcharitmanas Chaupai" class="verse-card w-full rounded-2xl p-4 sm:p-6 relative overflow-hidden">
+            <!-- Subtle decorative corner accents -->
+            <div class="flex items-center justify-center gap-2 mb-2.5">
+                <span class="h-px w-8 bg-gold-500/50"></span>
+                <span class="text-[11px] uppercase tracking-[0.2em] font-semibold text-maroon-700">॥ Chaupai ॥</span>
+                <span class="h-px w-8 bg-gold-500/50"></span>
+            </div>
+
+            <div class="font-serif text-center text-base sm:text-lg md:text-xl leading-snug sm:leading-relaxed font-semibold text-maroon-900 space-y-1">
+                <p>Dasarath putrajanma suni kaana.</p>
+                <p>Maanahu brahmaanand samaana.</p>
+                <p>Jaun prasanna mo par muni raai.</p>
+                <p>Putra dei bal mein adhikaai.</p>
+                <p>So tumh jaanahu antarayaami.</p>
+                <p>Puravahu mor manorath swaami.</p>
+            </div>
+        </section>
+
+        <!-- Tap-Anywhere Active Banner (Conditional) -->
+        <div id="anywhere-banner" class="hidden text-xs font-medium text-saffron-700 bg-saffron-500/10 border border-saffron-500/30 px-3 py-1 rounded-full">
+            Tap-Anywhere Mode Active — Tap anywhere on screen or press Space
+        </div>
+
+        <!-- Central 108-Bead Mala Ring & Interactive Counter -->
+        <section class="relative flex flex-col items-center justify-center my-auto py-1">
+            <div class="relative w-[276px] h-[276px] sm:w-[310px] sm:h-[310px] flex items-center justify-center">
+                
+                <!-- 108-Bead SVG Mala Ring -->
+                <svg id="mala-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 320 320" aria-hidden="true">
+                    <!-- Subtle outer guide ring -->
+                    <circle cx="160" cy="160" r="142" fill="none" stroke="#E7CFA3" stroke-width="1" stroke-dasharray="2 4" opacity="0.7" />
+                    <!-- Group where 108 beads + Sumeru crown bead will be rendered by JS -->
+                    <g id="beads-container"></g>
+                </svg>
+
+                <!-- Ripple Ring for Tap Feedback -->
+                <div id="ripple-ring" class="absolute w-44 h-44 sm:w-48 sm:h-48 rounded-full border-2 border-saffron-500 opacity-0 pointer-events-none"></div>
+
+                <!-- Large Tactile Circular Counter Button -->
+                <button id="counter-btn" type="button" class="tap-orb relative z-10 w-44 h-44 sm:w-48 sm:h-48 rounded-full flex flex-col items-center justify-center text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400 cursor-pointer" aria-label="Count Japa Bead">
+                    <span class="text-[11px] uppercase tracking-[0.18em] text-sandalwood-100/90 font-medium mb-0.5">Count</span>
+                    <div class="flex items-baseline justify-center">
+                        <span id="current-count" class="text-5xl sm:text-6xl font-bold tracking-tight tabular-nums drop-shadow-xs">0</span>
+                        <span class="text-lg sm:text-xl font-medium text-sandalwood-100/85 ml-1">/ 108</span>
+                    </div>
+                    <span id="tap-hint" class="mt-2 text-xs text-sandalwood-100/90 font-medium bg-black/15 px-3 py-0.5 rounded-full">
+                        Tap or Space
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Peaceful Completion Banner (Shown upon reaching 108) -->
+        <section id="completion-banner" class="hidden w-full rounded-2xl bg-gradient-to-r from-maroon-900 via-maroon-800 to-maroon-900 text-sandalwood-50 p-4 sm:p-5 border border-gold-400/60 completed-glow text-center transition-all">
+            <div class="flex items-center justify-center gap-2 text-gold-400 text-xs font-bold uppercase tracking-widest mb-1">
+                <span>✦</span>
+                <span>108 Japa Complete</span>
+                <span>✦</span>
+            </div>
+            <p class="font-serif text-lg sm:text-xl text-sandalwood-100 mb-3">
+                May your prayers be fulfilled. One full mala has been offered.
+            </p>
+            <button id="next-mala-btn" type="button" class="inline-flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-400 text-maroon-900 font-bold text-sm px-6 py-2.5 rounded-full shadow-md transition-transform active:scale-95 cursor-pointer">
+                <span>Begin Next Mala</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Bottom Action Controls (Undo & Reset) -->
+    <footer class="w-full max-w-2xl mx-auto px-4 pb-5 pt-2">
+        <div class="flex items-center justify-center gap-3">
+            <!-- Undo (-1) Button -->
+            <button id="undo-btn" type="button" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sandalwood-100 hover:bg-sandalwood-200 disabled:opacity-40 disabled:pointer-events-none text-sandalwood-900 font-medium text-sm border border-sandalwood-300/80 transition-colors cursor-pointer" title="Subtract 1 accidental tap">
+                <svg class="w-4 h-4 text-sandalwood-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                </svg>
+                <span>Undo (-1)</span>
+            </button>
+
+            <!-- Reset Current Mala Button -->
+            <button id="reset-btn" type="button" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sandalwood-100 hover:bg-red-50 hover:text-maroon-800 hover:border-maroon-700/30 disabled:opacity-40 disabled:pointer-events-none text-sandalwood-800 font-medium text-sm border border-sandalwood-300/80 transition-colors cursor-pointer" title="Reset current count to 0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Reset Count</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Custom Non-Blocking Confirmation Modal (Replaces browser confirm()) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-maroon-900/40 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="bg-sandalwood-50 border border-gold-500/40 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-maroon-800/10 text-maroon-800 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h2 id="modal-title" class="text-lg font-bold text-maroon-900 mb-1">Reset Current Mala?</h2>
+            <p class="text-sm text-sandalwood-800 mb-5">
+                This will reset your current count back to <span class="font-semibold">0 / 108</span>. Your completed malas (<span id="modal-malas-count" class="font-semibold">0</span>) will remain saved.
+            </p>
+            <div class="flex items-center justify-center gap-3">
+                <button id="cancel-reset-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-sandalwood-200/80 hover:bg-sandalwood-200 text-sandalwood-900 font-semibold text-sm transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirm-reset-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-maroon-800 hover:bg-maroon-700 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer">
+                    Yes, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 108 Japa Mala Counter Application
+         * Self-contained logic for state management, 108-bead SVG ring rendering,
+         * Web Audio synthesized temple bells/chimes, haptic vibration, and localStorage.
+         */
+        (function () {
+            const TOTAL_BEADS = 108;
+            const STORAGE_KEY = 'ramcharitmanas_japa_mala_v1';
+
+            // Application State
+            let state = {
+                count: 0,
+                completedMalas: 0,
+                soundEnabled: true,
+                tapAnywhere: false,
+                roundCompletedFlag: false // prevents double-counting malas if already at 108
+            };
+
+            // DOM Elements
+            const beadsContainer = document.getElementById('beads-container');
+            const counterBtn = document.getElementById('counter-btn');
+            const tapSurface = document.getElementById('tap-surface');
+            const currentCountEl = document.getElementById('current-count');
+            const malasCountEl = document.getElementById('malas-count');
+            const tapHintEl = document.getElementById('tap-hint');
+            const rippleRingEl = document.getElementById('ripple-ring');
+            const completionBanner = document.getElementById('completion-banner');
+            const nextMalaBtn = document.getElementById('next-mala-btn');
+            const undoBtn = document.getElementById('undo-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            
+            // Settings Toggles
+            const toggleSoundBtn = document.getElementById('toggle-sound-btn');
+            const iconSoundOn = document.getElementById('icon-sound-on');
+            const iconSoundOff = document.getElementById('icon-sound-off');
+            const toggleAnywhereBtn = document.getElementById('toggle-anywhere-btn');
+            const iconAnywhereOn = document.getElementById('icon-anywhere-on');
+            const iconAnywhereOff = document.getElementById('icon-anywhere-off');
+            const anywhereBanner = document.getElementById('anywhere-banner');
+
+            // Reset Confirmation Modal
+            const resetModal = document.getElementById('reset-modal');
+            const modalMalasCount = document.getElementById('modal-malas-count');
+            const cancelResetBtn = document.getElementById('cancel-reset-btn');
+            const confirmResetBtn = document.getElementById('confirm-reset-btn');
+
+            // Web Audio API Context (Lazy initialized on first user gesture)
+            let audioCtx = null;
+
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+
+            /**
+             * Synthesizes a soft, meditative wooden bead / singing bowl chime for each count
+             */
+            function playBeadChime(isMilestone = false) {
+                if (!state.soundEnabled) return;
+                try {
+                    initAudio();
+                    if (!audioCtx) return;
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    // Gentle harmonic frequencies (higher clarity on multiples of 27)
+                    osc.type = 'sine';
+                    const baseFreq = isMilestone ? 660 : 528; // 528Hz soothing solfeggio tone
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.98, now + 0.22);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(isMilestone ? 0.14 : 0.08, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + (isMilestone ? 0.45 : 0.22));
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + (isMilestone ? 0.46 : 0.24));
+                } catch (e) {
+                    // Fail silently if audio blocked
+                }
+            }
+
+            /**
+             * Synthesizes a rich, resonant temple bell (Ghanta) chord upon completing 108
+             */
+            function playTempleBell108() {
+                if (!state.soundEnabled) return;
+                try {
+                    initAudio();
+                    if (!audioCtx) return;
+
+                    const now = audioCtx.currentTime;
+                    // Harmonic partials mimicking a brass temple bell
+                    const partials = [
+                        { freq: 523.25, gain: 0.18, decay: 2.6 },  // C5 fundamental
+                        { freq: 1046.50, gain: 0.10, decay: 2.0 }, // C6 octave
+                        { freq: 1318.51, gain: 0.07, decay: 1.5 }, // E6 major third overtone
+                        { freq: 1567.98, gain: 0.05, decay: 1.2 }  // G6 fifth overtone
+                    ];
+
+                    partials.forEach(p => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(p.freq, now);
+
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.linearRampToValueAtTime(p.gain, now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+
+                        osc.start(now);
+                        osc.stop(now + p.decay + 0.05);
+                    });
+                } catch (e) {
+                    // Fail silently
+                }
+            }
+
+            /**
+             * Triggers subtle haptic feedback on supported mobile devices
+             */
+            function triggerHaptic(pattern) {
+                if (typeof navigator !== 'undefined' && navigator.vibrate) {
+                    try {
+                        navigator.vibrate(pattern);
+                    } catch (e) {}
+                }
+            }
+
+            /**
+             * Builds the 108 beads + top Sumeru crown bead around the circular SVG path
+             */
+            let beadElements = [];
+            function buildMalaRing() {
+                const cx = 160;
+                const cy = 160;
+                const radius = 142;
+
+                // Top Sumeru (Guru) Bead at 12 o'clock (-90 deg)
+                const sumeru = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                sumeru.setAttribute('cx', cx);
+                sumeru.setAttribute('cy', cy - radius - 9);
+                sumeru.setAttribute('r', '5.5');
+                sumeru.setAttribute('fill', '#7A1C1C');
+                sumeru.setAttribute('stroke', '#D4A024');
+                sumeru.setAttribute('stroke-width', '1.5');
+                beadsContainer.appendChild(sumeru);
+
+                // Generate 108 beads clockwise starting just after 12 o'clock
+                beadElements = [];
+                for (let i = 0; i < TOTAL_BEADS; i++) {
+                    // Leave a tiny gap at top for the Sumeru bead
+                    const angleFraction = (i + 0.5) / TOTAL_BEADS;
+                    const angleRad = (angleFraction * 2 * Math.PI) - (Math.PI / 2);
+
+                    const bx = cx + radius * Math.cos(angleRad);
+                    const by = cy + radius * Math.sin(angleRad);
+
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', bx.toFixed(2));
+                    circle.setAttribute('cy', by.toFixed(2));
+                    
+                    // Slightly larger marker beads at quarters (27, 54, 81, 108)
+                    const isQuarter = (i + 1) % 27 === 0;
+                    circle.setAttribute('r', isQuarter ? '3.6' : '2.5');
+                    circle.style.transition = 'fill 0.2s ease, transform 0.2s ease';
+
+                    beadsContainer.appendChild(circle);
+                    beadElements.push({ el: circle, isQuarter });
+                }
+            }
+
+            /**
+             * Load saved state from localStorage
+             */
+            function loadState() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        state.count = Math.min(TOTAL_BEADS, Math.max(0, Number(parsed.count) || 0));
+                        state.completedMalas = Math.max(0, Number(parsed.completedMalas) || 0);
+                        state.soundEnabled = parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true;
+                        state.tapAnywhere = Boolean(parsed.tapAnywhere);
+                        state.roundCompletedFlag = state.count === TOTAL_BEADS;
+                    }
+                } catch (e) {
+                    console.warn('Unable to read localStorage:', e);
+                }
+            }
+
+            /**
+             * Save state to localStorage
+             */
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        count: state.count,
+                        completedMalas: state.completedMalas,
+                        soundEnabled: state.soundEnabled,
+                        tapAnywhere: state.tapAnywhere
+                    }));
+                } catch (e) {
+                    console.warn('Unable to write localStorage:', e);
+                }
+            }
+
+            /**
+             * Updates all visual elements to match current state
+             */
+            function renderUI() {
+                currentCountEl.textContent = state.count;
+                malasCountEl.textContent = state.completedMalas;
+
+                // Update 108 beads fill colors
+                beadElements.forEach((bead, index) => {
+                    if (index < state.count) {
+                        // Counted bead: warm saffron / gold
+                        bead.el.setAttribute('fill', bead.isQuarter ? '#7A1C1C' : '#E86F1C');
+                    } else {
+                        // Uncounted bead: soft sandalwood
+                        bead.el.setAttribute('fill', bead.isQuarter ? '#D4A024' : '#E2CAA0');
+                    }
+                });
+
+                // Sound icons
+                if (state.soundEnabled) {
+                    iconSoundOn.classList.remove('hidden');
+                    iconSoundOff.classList.add('hidden');
+                } else {
+                    iconSoundOn.classList.add('hidden');
+                    iconSoundOff.classList.remove('hidden');
+                }
+
+                // Tap Anywhere icons & banner
+                if (state.tapAnywhere) {
+                    iconAnywhereOn.classList.remove('hidden');
+                    iconAnywhereOff.classList.add('hidden');
+                    anywhereBanner.classList.remove('hidden');
+                    tapSurface.classList.add('cursor-pointer');
+                } else {
+                    iconAnywhereOn.classList.add('hidden');
+                    iconAnywhereOff.classList.remove('hidden');
+                    anywhereBanner.classList.add('hidden');
+                    tapSurface.classList.remove('cursor-pointer');
+                }
+
+                // Completion state (108 reached)
+                if (state.count >= TOTAL_BEADS) {
+                    completionBanner.classList.remove('hidden');
+                    tapHintEl.textContent = 'Mala Complete';
+                } else {
+                    completionBanner.classList.add('hidden');
+                    tapHintEl.textContent = state.count === 0 ? 'Tap to Begin' : 'Tap or Space';
+                }
+
+                // Undo & Reset buttons availability
+                undoBtn.disabled = state.count === 0;
+                resetBtn.disabled = state.count === 0;
+            }
+
+            /**
+             * Visual ripple pulse effect on tap
+             */
+            function triggerVisualPulse() {
+                counterBtn.classList.add('is-pressed');
+                setTimeout(() => counterBtn.classList.remove('is-pressed'), 110);
+
+                rippleRingEl.classList.remove('animate-ripple');
+                // Force reflow to restart CSS animation
+                void rippleRingEl.offsetWidth;
+                rippleRingEl.classList.add('animate-ripple');
+            }
+
+            /**
+             * Increment count by 1 up to 108
+             */
+            function incrementCount() {
+                if (state.count >= TOTAL_BEADS) {
+                    // Gently nudge user if already at 108
+                    triggerHaptic([30, 40, 30]);
+                    return;
+                }
+
+                state.count += 1;
+                triggerVisualPulse();
+
+                if (state.count === TOTAL_BEADS) {
+                    // Reached 108!
+                    if (!state.roundCompletedFlag) {
+                        state.completedMalas += 1;
+                        state.roundCompletedFlag = true;
+                    }
+                    playTempleBell108();
+                    triggerHaptic([80, 60, 120]);
+                } else {
+                    const isQuarter = state.count % 27 === 0;
+                    playBeadChime(isQuarter);
+                    triggerHaptic(isQuarter ? 35 : 15);
+                }
+
+                saveState();
+                renderUI();
+            }
+
+            /**
+             * Decrement count by 1 (Undo accidental tap)
+             */
+            function decrementCount() {
+                if (state.count <= 0) return;
+
+                // If undoing from 108, also roll back the completed mala increment for this round
+                if (state.count === TOTAL_BEADS && state.roundCompletedFlag) {
+                    state.completedMalas = Math.max(0, state.completedMalas - 1);
+                    state.roundCompletedFlag = false;
+                }
+
+                state.count -= 1;
+                triggerHaptic(12);
+                saveState();
+                renderUI();
+            }
+
+            /**
+             * Reset current count back to 0 (for starting next mala or resetting mid-way)
+             */
+            function resetCurrentCount() {
+                state.count = 0;
+                state.roundCompletedFlag = false;
+                saveState();
+                renderUI();
+            }
+
+            // --- Event Listeners ---
+
+            // Primary Circular Button Click
+            counterBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                incrementCount();
+            });
+
+            // Optional Tap-Anywhere Surface Click
+            tapSurface.addEventListener('click', (e) => {
+                if (!state.tapAnywhere) return;
+                // Ignore clicks on interactive buttons inside main
+                if (e.target.closest('button')) return;
+                incrementCount();
+            });
+
+            // Keyboard Spacebar Support
+            document.addEventListener('keydown', (e) => {
+                // Ignore if reset confirmation modal is open
+                if (!resetModal.classList.contains('hidden')) {
+                    if (e.key === 'Escape') {
+                        closeResetModal();
+                    }
+                    return;
+                }
+
+                if (e.code === 'Space') {
+                    // Avoid double-triggering if space is pressed while focused on a secondary button
+                    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                    if (activeTag === 'BUTTON' && document.activeElement !== counterBtn) {
+                        return;
+                    }
+                    e.preventDefault();
+                    incrementCount();
+                }
+            });
+
+            // Begin Next Mala Button (from completion banner)
+            nextMalaBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resetCurrentCount();
+                triggerHaptic(20);
+            });
+
+            // Undo (-1) Button
+            undoBtn.addEventListener('click', () => {
+                decrementCount();
+            });
+
+            // Reset Modal Controls
+            function openResetModal() {
+                if (state.count === 0) return;
+                modalMalasCount.textContent = state.completedMalas;
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            }
+
+            function closeResetModal() {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            }
+
+            resetBtn.addEventListener('click', openResetModal);
+            cancelResetBtn.addEventListener('click', closeResetModal);
+            confirmResetBtn.addEventListener('click', () => {
+                resetCurrentCount();
+                closeResetModal();
+                triggerHaptic(25);
+            });
+
+            // Close modal when clicking backdrop
+            resetModal.addEventListener('click', (e) => {
+                if (e.target === resetModal) {
+                    closeResetModal();
+                }
+            });
+
+            // Sound Toggle
+            toggleSoundBtn.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                if (state.soundEnabled) {
+                    playBeadChime(false);
+                }
+                saveState();
+                renderUI();
+            });
+
+            // Tap-Anywhere Mode Toggle
+            toggleAnywhereBtn.addEventListener('click', () => {
+                state.tapAnywhere = !state.tapAnywhere;
+                triggerHaptic(15);
+                saveState();
+                renderUI();
+            });
+
+            // Initialize App
+            buildMalaRing();
+            loadState();
+            renderUI();
+        })();
+    </script>
+</body>
+</html>
